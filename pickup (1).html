@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pickup Confirmation">
+<meta name="theme-color" content="#ffffff">
+<title>Pickup Confirmation</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f5;
+    --bg3: #eeeeee;
+    --text: #111111;
+    --text2: #666666;
+    --text3: #aaaaaa;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --blue: #185FA5;
+    --blue-bg: #E6F1FB;
+    --green: #3B6D11;
+    --green-bg: #EAF3DE;
+    --red: #A32D2D;
+    --red-bg: #FCEBEB;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a1a;
+      --bg2: #242424;
+      --bg3: #2e2e2e;
+      --text: #f0f0f0;
+      --text2: #999999;
+      --text3: #555555;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.2);
+      --blue-bg: #0c3057;
+      --green-bg: #1a3309;
+      --red-bg: #3d1010;
+    }
+  }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; -webkit-font-smoothing: antialiased; }
+  body { display: flex; flex-direction: column; min-height: 100vh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+  /* Header */
+  .app-header { padding: 16px 20px 12px; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--bg); position: sticky; top: 0; z-index: 10; }
+  .app-title { font-size: 17px; font-weight: 600; color: var(--text); }
+  .app-sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+
+  /* Tabs */
+  .tabs { display: flex; border-bottom: 0.5px solid var(--border); background: var(--bg); }
+  .tab { flex: 1; padding: 12px 4px; font-size: 13px; font-weight: 500; color: var(--text2); background: none; border: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -0.5px; }
+  .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+  /* Content */
+  .page { display: none; flex: 1; overflow-y: auto; padding: 20px; }
+  .page.active { display: block; }
+
+  /* Sales panel */
+  .add-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .add-row input { flex: 1; font-size: 15px; padding: 12px 14px; border: 0.5px solid var(--border2); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); outline: none; }
+  .add-row input:focus { border-color: var(--blue); }
+  .add-row input::placeholder { color: var(--text3); }
+  .btn-add { padding: 0 18px; background: var(--blue); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+
+  .queue-list { display: flex; flex-direction: column; gap: 8px; }
+  .queue-item { display: flex; align-items: center; background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px 14px; gap: 10px; }
+  .q-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--blue-bg); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; color: var(--blue); flex-shrink: 0; }
+  .q-info { flex: 1; }
+  .q-name { font-size: 15px; font-weight: 500; color: var(--text); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; margin-top: 3px; }
+  .badge-y { background: var(--green-bg); color: var(--green); }
+  .badge-n { background: var(--red-bg); color: var(--red); }
+  .q-actions { display: flex; gap: 6px; align-items: center; }
+  .btn-toggle { font-size: 11px; padding: 5px 10px; border: 0.5px solid var(--border2); border-radius: 20px; background: none; color: var(--text2); cursor: pointer; white-space: nowrap; }
+  .btn-remove { width: 28px; height: 28px; border-radius: 50%; background: var(--bg3); border: none; color: var(--text2); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--text3); font-size: 14px; }
+  .empty-state .icon { font-size: 36px; margin-bottom: 8px; }
+
+  /* Pickup panel */
+  .pickup-list { display: flex; flex-direction: column; gap: 8px; }
+  .pickup-item { display: flex; align-items: center; background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 16px 14px; gap: 12px; cursor: pointer; transition: border-color 0.15s, background 0.15s; -webkit-tap-highlight-color: transparent; }
+  .pickup-item:active { background: var(--bg2); }
+  .pi-info { flex: 1; }
+  .pi-name { font-size: 16px; font-weight: 500; color: var(--text); }
+  .pi-chevron { color: var(--text3); font-size: 18px; }
+
+  /* Signature screen */
+  .sig-screen { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 100; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .sig-screen.open { display: flex; }
+  .sig-header { display: flex; align-items: center; padding: 14px 16px; border-bottom: 0.5px solid var(--border); gap: 12px; }
+  .btn-back { font-size: 15px; color: var(--blue); background: none; border: none; cursor: pointer; padding: 4px 0; }
+  .sig-title { flex: 1; }
+  .sig-title-name { font-size: 17px; font-weight: 600; }
+  .sig-title-badge { margin-top: 2px; }
+  .sig-body { flex: 1; display: flex; flex-direction: column; padding: 20px; gap: 16px; overflow: hidden; }
+  .sig-instruction { font-size: 13px; color: var(--text2); }
+  .canvas-wrap { flex: 1; border: 0.5px solid var(--border2); border-radius: var(--radius); position: relative; overflow: hidden; min-height: 200px; }
+  #sig-canvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+  .sig-placeholder { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 14px; color: var(--text3); pointer-events: none; }
+  .sig-footer { display: flex; gap: 10px; padding: 0 0 4px; }
+  .btn-clear { flex: 1; padding: 14px; font-size: 15px; background: none; border: 0.5px solid var(--border2); border-radius: var(--radius-sm); color: var(--text2); cursor: pointer; }
+  .btn-confirm { flex: 2; padding: 14px; font-size: 15px; font-weight: 600; background: var(--blue); color: #fff; border: none; border-radius: var(--radius-sm); cursor: pointer; }
+  .btn-confirm:disabled { background: var(--bg3); color: var(--text3); }
+
+  /* Done screen */
+  .done-screen { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 200; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; text-align: center; }
+  .done-screen.open { display: flex; }
+  .done-check { width: 72px; height: 72px; border-radius: 50%; background: var(--green-bg); display: flex; align-items: center; justify-content: center; font-size: 36px; margin-bottom: 20px; }
+  .done-title { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+  .done-sub { font-size: 14px; color: var(--text2); margin-bottom: 32px; }
+  .btn-next { padding: 14px 40px; font-size: 16px; font-weight: 500; background: var(--blue); color: #fff; border: none; border-radius: var(--radius-sm); cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div>
+    <div class="app-title">Pickup Confirmation</div>
+    <div class="app-sub">Bag Pickup Sign-off</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('pickup')">Pending Pickup</button>
+  <button class="tab" onclick="switchTab('sales')">Add Customer</button>
+</div>
+
+<!-- Pending Pickup 탭 -->
+<div class="page active" id="page-pickup">
+  <div class="pickup-list" id="pickup-list"></div>
+</div>
+
+<!-- Add Customer 탭 (세일즈용) -->
+<div class="page" id="page-sales">
+  <div class="add-row">
+    <input type="text" id="name-input" placeholder="Customer Name" onkeydown="if(event.key==='Enter')addName()">
+    <button class="btn-add" onclick="addName()">Add</button>
+  </div>
+  <div class="queue-list" id="queue-list"></div>
+</div>
+
+<!-- 서명 화면 -->
+<div class="sig-screen" id="sig-screen">
+  <div class="sig-header">
+    <button class="btn-back" onclick="closeSig()">← Back</button>
+    <div class="sig-title">
+      <div class="sig-title-name" id="sig-name"></div>
+      <div class="sig-title-badge"><span class="badge" id="sig-badge"></span></div>
+    </div>
+  </div>
+  <div class="sig-body">
+    <div class="sig-instruction">Please sign below.</div>
+    <div class="canvas-wrap" id="canvas-wrap">
+      <canvas id="sig-canvas"></canvas>
+      <div class="sig-placeholder" id="sig-ph">Sign here</div>
+    </div>
+    <div class="sig-footer">
+      <button class="btn-clear" onclick="clearSig()">Clear</button>
+      <button class="btn-confirm" id="btn-confirm" onclick="confirmPickup()" disabled>Complete Pickup</button>
+    </div>
+  </div>
+</div>
+
+<!-- 완료 화면 -->
+<div class="done-screen" id="done-screen">
+  <div class="done-check">✓</div>
+  <div class="done-title" id="done-title"></div>
+  <div class="done-sub" id="done-sub"></div>
+  <button class="btn-next" onclick="closeDone()">Done</button>
+</div>
+
+<script>
+let queue = [];
+let selectedIdx = null;
+let hasSig = false;
+let drawing = false;
+const canvas = document.getElementById('sig-canvas');
+const ctx = canvas.getContext('2d');
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', ['pickup','sales'][i] === name));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (name === 'pickup') renderPickup();
+  if (name === 'sales') renderQueue();
+}
+
+function addName() {
+  const inp = document.getElementById('name-input');
+  const v = inp.value.trim();
+  if (!v) return;
+  queue.push({ name: v, paid: false });
+  inp.value = '';
+  renderQueue();
+  renderPickup();
+}
+
+function togglePay(i) {
+  queue[i].paid = !queue[i].paid;
+  renderQueue();
+  renderPickup();
+}
+
+function removeName(i) {
+  queue.splice(i, 1);
+  renderQueue();
+  renderPickup();
+}
+
+function renderQueue() {
+  const el = document.getElementById('queue-list');
+  if (!queue.length) { el.innerHTML = '<div class="empty-state"><div class="icon">📋</div>No customers registered.</div>'; return; }
+  el.innerHTML = queue.map((o, i) => `
+    <div class="queue-item">
+      <div class="q-avatar">${o.name[0]}</div>
+      <div class="q-info">
+        <div class="q-name">${o.name}</div>
+        <span class="badge ${o.paid ? 'badge-y' : 'badge-n'}">${o.paid ? 'Paid' : 'Unpaid'}</span>
+      </div>
+      <div class="q-actions">
+        <button class="btn-toggle" onclick="togglePay(${i})">${o.paid ? 'Unpaid로' : 'Mark Paid'}</button>
+        <button class="btn-remove" onclick="removeName(${i})">×</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderPickup() {
+  const el = document.getElementById('pickup-list');
+  if (!queue.length) { el.innerHTML = '<div class="empty-state"><div class="icon">🛍️</div>Pending Pickup 중인 손님이 없습니다.<br>Add Customer 탭에서 이름을 Add하세요.</div>'; return; }
+  el.innerHTML = queue.map((o, i) => `
+    <div class="pickup-item" onclick="openSig(${i})">
+      <div class="q-avatar">${o.name[0]}</div>
+      <div class="pi-info">
+        <div class="pi-name">${o.name}</div>
+        <span class="badge ${o.paid ? 'badge-y' : 'badge-n'}">${o.paid ? 'Paid' : 'Unpaid'}</span>
+      </div>
+      <div class="pi-chevron">›</div>
+    </div>`).join('');
+}
+
+function openSig(i) {
+  selectedIdx = i;
+  hasSig = false;
+  clearSig();
+  const o = queue[i];
+  document.getElementById('sig-name').textContent = o.name;
+  const b = document.getElementById('sig-badge');
+  b.textContent = o.paid ? 'Paid' : 'Unpaid';
+  b.className = 'badge ' + (o.paid ? 'badge-y' : 'badge-n');
+  document.getElementById('btn-confirm').disabled = true;
+  document.getElementById('sig-screen').classList.add('open');
+  resizeCanvas();
+}
+
+function closeSig() {
+  document.getElementById('sig-screen').classList.remove('open');
+}
+
+function resizeCanvas() {
+  const wrap = document.getElementById('canvas-wrap');
+  const r = wrap.getBoundingClientRect();
+  canvas.width = r.width * window.devicePixelRatio;
+  canvas.height = r.height * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+
+function pos(e) {
+  const r = canvas.getBoundingClientRect();
+  const t = e.touches ? e.touches[0] : e;
+  return { x: t.clientX - r.left, y: t.clientY - r.top };
+}
+
+function drawStroke(e) {
+  const p = pos(e);
+  ctx.lineTo(p.x, p.y);
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#111';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  hasSig = true;
+  document.getElementById('sig-ph').style.display = 'none';
+  document.getElementById('btn-confirm').disabled = false;
+}
+
+canvas.addEventListener('mousedown', e => { drawing = true; ctx.beginPath(); ctx.moveTo(pos(e).x, pos(e).y); });
+canvas.addEventListener('mousemove', e => { if (drawing) drawStroke(e); });
+canvas.addEventListener('mouseup', () => drawing = false);
+canvas.addEventListener('mouseleave', () => drawing = false);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); drawing = true; ctx.beginPath(); ctx.moveTo(pos(e).x, pos(e).y); }, {passive:false});
+canvas.addEventListener('touchmove', e => { e.preventDefault(); if (drawing) drawStroke(e); }, {passive:false});
+canvas.addEventListener('touchend', () => drawing = false);
+
+function clearSig() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  hasSig = false;
+  document.getElementById('sig-ph').style.display = '';
+  document.getElementById('btn-confirm').disabled = true;
+}
+
+function confirmPickup() {
+  const o = queue[selectedIdx];
+  document.getElementById('done-title').textContent = o.name + ' — Pickup Complete';
+  document.getElementById('done-sub').textContent = o.paid ? 'Paid로 처리되었습니다.' : 'Unpaid 상태로 처리되었습니다.';
+  queue.splice(selectedIdx, 1);
+  selectedIdx = null;
+  renderPickup();
+  renderQueue();
+  document.getElementById('sig-screen').classList.remove('open');
+  document.getElementById('done-screen').classList.add('open');
+}
+
+function closeDone() {
+  document.getElementById('done-screen').classList.remove('open');
+}
+
+renderPickup();
+</script>
+</body>
+</html>
